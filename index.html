@@ -1,0 +1,1367 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0e1d33">
+<title>あしあと たんてい / Footprint Detective — Pinda Lab</title>
+<meta name="description" content="ゆきの もりに のこされた あしあと。だれが あるいた？ 5〜9さい むけ、ほんものの どうぶつの あしあとパターンで まなぶ ブラウザあそび。/ Real animal-track puzzles for kids 5-9.">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+:root {
+  --sky-top: #0e1d33;
+  --sky-mid: #2a3e6a;
+  --sky-low: #c5b3d4;
+  --snow-far: #e8eaf3;
+  --snow-near: #f6f7fb;
+  --print: #4a5e85;
+  --print-deep: #2a3a5a;
+  --tree: #1a2940;
+  --ink: #1a1a26;
+  --gold: #f1c75d;
+  --accent: #6ec3a8;
+  --warn: #ec8378;
+}
+html, body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
+}
+body {
+  font-family: 'Hiragino Maru Gothic ProN', 'Hiragino Sans', 'Yu Gothic', system-ui, -apple-system, sans-serif;
+  background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 38%, var(--sky-low) 65%, var(--snow-far) 78%, var(--snow-near) 100%);
+  color: var(--ink);
+  user-select: none;
+  -webkit-user-select: none;
+  position: fixed;
+  inset: 0;
+}
+
+/* ── Lang switch ── */
+.lang {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  right: 12px;
+  z-index: 20;
+  display: flex;
+  gap: 2px;
+  background: rgba(0,0,0,0.18);
+  border-radius: 999px;
+  padding: 3px;
+  backdrop-filter: blur(6px);
+}
+.lang button {
+  background: transparent;
+  border: none;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: rgba(255,255,255,0.6);
+  padding: 5px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.lang button.active {
+  background: rgba(255,255,255,0.92);
+  color: #1a1a26;
+}
+
+/* ── Header HUD ── */
+.hud {
+  position: fixed;
+  top: max(14px, env(safe-area-inset-top));
+  left: 14px;
+  z-index: 10;
+  color: rgba(255,255,255,0.92);
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.35);
+}
+.hud .stage {
+  font-size: 12px;
+  opacity: 0.75;
+  margin-bottom: 2px;
+}
+.hud .progress {
+  display: flex;
+  gap: 4px;
+}
+.hud .pip {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.22);
+  border: 1px solid rgba(255,255,255,0.35);
+}
+.hud .pip.done { background: var(--gold); border-color: var(--gold); }
+.hud .pip.cur { background: rgba(255,255,255,0.92); border-color: rgba(255,255,255,0.92); }
+
+/* ── Scenes ── */
+.scene {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.scene.hidden { display: none; }
+
+/* ── Title ── */
+#titleScene {
+  text-align: center;
+  gap: 16px;
+}
+#titleScene h1 {
+  color: #fff;
+  font-size: clamp(28px, 8vw, 44px);
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-shadow: 0 2px 12px rgba(0,0,0,0.4);
+  margin-bottom: 4px;
+  line-height: 1.2;
+}
+#titleScene .sub {
+  color: rgba(255,255,255,0.82);
+  font-size: clamp(13px, 3.6vw, 16px);
+  font-weight: 500;
+  text-shadow: 0 1px 4px rgba(0,0,0,0.3);
+  margin-bottom: 8px;
+  max-width: 420px;
+}
+#titleScene .age {
+  background: rgba(255,255,255,0.18);
+  border: 1px solid rgba(255,255,255,0.3);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 12px;
+  border-radius: 999px;
+  backdrop-filter: blur(6px);
+}
+.title-glass {
+  position: relative;
+  width: clamp(120px, 32vw, 180px);
+  height: clamp(120px, 32vw, 180px);
+  margin: 18px auto 8px;
+  filter: drop-shadow(0 8px 22px rgba(0,0,0,0.32));
+}
+.title-glass svg { width: 100%; height: 100%; }
+.btn-start {
+  margin-top: 18px;
+  background: linear-gradient(180deg, #fff 0%, #f0e3c2 100%);
+  border: none;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  color: #2a3a5a;
+  padding: 14px 36px;
+  border-radius: 999px;
+  cursor: pointer;
+  box-shadow: 0 6px 0 #d4af37, 0 12px 24px rgba(0,0,0,0.3);
+  transition: transform 0.08s, box-shadow 0.08s;
+}
+.btn-start:active {
+  transform: translateY(3px);
+  box-shadow: 0 3px 0 #d4af37, 0 6px 14px rgba(0,0,0,0.3);
+}
+
+/* ── Trail (gameplay) ── */
+#playScene {
+  flex-direction: column;
+  padding: 0;
+  justify-content: stretch;
+}
+.prompt-bar {
+  position: fixed;
+  top: max(56px, calc(env(safe-area-inset-top) + 44px));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  background: rgba(255,255,255,0.92);
+  color: #1a1a26;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 8px 18px;
+  border-radius: 999px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.18);
+  white-space: nowrap;
+}
+.terrain {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 6000px;
+  height: 100%;
+  will-change: transform;
+}
+.terrain svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.scrollhint {
+  position: fixed;
+  bottom: max(110px, calc(env(safe-area-inset-bottom) + 100px));
+  right: 14px;
+  z-index: 4;
+  color: rgba(255,255,255,0.85);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-shadow: 0 1px 4px rgba(0,0,0,0.4);
+  background: rgba(0,0,0,0.32);
+  padding: 6px 12px;
+  border-radius: 999px;
+  pointer-events: none;
+  animation: hintPulse 1.4s ease-in-out infinite;
+}
+@keyframes hintPulse {
+  0%, 100% { opacity: 0.6; transform: translateX(0); }
+  50% { opacity: 1; transform: translateX(-6px); }
+}
+.scrollhint.hide { opacity: 0; transition: opacity .4s; }
+
+.clue-bubble {
+  position: fixed;
+  z-index: 6;
+  background: #fff;
+  color: #1a1a26;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 14px;
+  border-radius: 16px;
+  box-shadow: 0 6px 16px rgba(0,0,0,0.25);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .25s, transform .25s;
+  transform: translate(-50%, -120%) scale(0.9);
+  white-space: nowrap;
+}
+.clue-bubble.show {
+  opacity: 1;
+  transform: translate(-50%, -120%) scale(1);
+}
+.clue-bubble::after {
+  content: "";
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 6px solid transparent;
+  border-top-color: #fff;
+  border-bottom: 0;
+}
+
+.bottom-cta {
+  position: fixed;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 7;
+  display: flex;
+  gap: 10px;
+}
+.btn-guess {
+  background: linear-gradient(180deg, #fff 0%, #f0e3c2 100%);
+  border: none;
+  color: #2a3a5a;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  padding: 12px 28px;
+  border-radius: 999px;
+  cursor: pointer;
+  box-shadow: 0 5px 0 #d4af37, 0 8px 18px rgba(0,0,0,0.28);
+  transition: transform 0.08s, box-shadow 0.08s;
+  opacity: 0.4;
+  pointer-events: none;
+}
+.btn-guess.ready {
+  opacity: 1;
+  pointer-events: auto;
+  animation: guessPulse 1.6s ease-in-out infinite;
+}
+.btn-guess:active {
+  transform: translateY(2px);
+  box-shadow: 0 3px 0 #d4af37, 0 4px 12px rgba(0,0,0,0.28);
+}
+@keyframes guessPulse {
+  0%, 100% { box-shadow: 0 5px 0 #d4af37, 0 8px 18px rgba(0,0,0,0.28); }
+  50% { box-shadow: 0 5px 0 #d4af37, 0 8px 28px rgba(241,199,93,0.6); }
+}
+
+/* ── Choose modal ── */
+.modal-bg {
+  position: fixed;
+  inset: 0;
+  background: rgba(8,12,24,0.65);
+  backdrop-filter: blur(8px);
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.modal-bg.hidden { display: none; }
+.modal {
+  background: rgba(255,255,255,0.97);
+  border-radius: 24px;
+  padding: 24px 18px 22px;
+  width: 100%;
+  max-width: 380px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+  text-align: center;
+}
+.modal h2 {
+  font-size: 18px;
+  font-weight: 800;
+  color: #2a3a5a;
+  margin-bottom: 16px;
+  letter-spacing: 0.4px;
+}
+.choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.choice {
+  background: #f4ead5;
+  border: 3px solid transparent;
+  border-radius: 18px;
+  padding: 16px 8px 12px;
+  cursor: pointer;
+  transition: transform .12s, border-color .15s, background .15s;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.choice:active { transform: scale(0.96); }
+.choice .silhouette {
+  width: 64px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 44px;
+  line-height: 1;
+}
+.choice .silhouette svg { width: 100%; height: 100%; }
+.choice .label {
+  font-size: 13px;
+  font-weight: 800;
+  color: #2a3a5a;
+}
+.choice.wrong { background: #f5d2cd; border-color: var(--warn); animation: shake 0.4s; }
+.choice.right { background: #d4ecda; border-color: var(--accent); }
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-6px); }
+  40%, 80% { transform: translateX(6px); }
+}
+
+/* ── Reveal modal ── */
+.reveal-anim {
+  position: relative;
+  width: 100%;
+  height: 130px;
+  background: linear-gradient(180deg, #cdd6e8 0%, #f4f6fb 100%);
+  border-radius: 16px;
+  overflow: hidden;
+  margin: 8px 0 14px;
+}
+.reveal-anim svg {
+  position: absolute;
+  height: 80px;
+  width: auto;
+  top: 28px;
+  left: -90px;
+  animation: walkAcross 4s ease-in-out forwards;
+}
+@keyframes walkAcross {
+  0% { left: -90px; }
+  100% { left: calc(100% - 10px); }
+}
+.reveal-anim .trail-prints {
+  position: absolute;
+  bottom: 12px;
+  left: 0;
+  width: 100%;
+  height: 30px;
+}
+.reveal-anim .trail-prints svg {
+  position: static;
+  animation: none;
+  height: 100%;
+  width: 100%;
+}
+.fact {
+  font-size: 13px;
+  line-height: 1.55;
+  color: #1a1a26;
+  background: #f9f4e6;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border-left: 4px solid var(--gold);
+  text-align: left;
+  margin: 10px 0 16px;
+}
+.fact strong { color: #b8860b; }
+.modal .btn-next {
+  background: linear-gradient(180deg, #fff 0%, #f0e3c2 100%);
+  border: none;
+  color: #2a3a5a;
+  font-size: 15px;
+  font-weight: 800;
+  padding: 12px 28px;
+  border-radius: 999px;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #d4af37, 0 6px 14px rgba(0,0,0,0.2);
+  width: 100%;
+}
+.modal .btn-next:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #d4af37, 0 3px 8px rgba(0,0,0,0.2);
+}
+
+/* ── Final scene ── */
+#endScene {
+  text-align: center;
+  gap: 12px;
+}
+#endScene h1 {
+  color: #fff;
+  font-size: clamp(24px, 6.5vw, 32px);
+  font-weight: 800;
+  text-shadow: 0 2px 10px rgba(0,0,0,0.4);
+}
+#endScene .album {
+  background: rgba(255,255,255,0.92);
+  border-radius: 20px;
+  padding: 18px 14px 14px;
+  width: 100%;
+  max-width: 360px;
+  box-shadow: 0 14px 36px rgba(0,0,0,0.32);
+}
+#endScene .album h3 {
+  font-size: 13px;
+  letter-spacing: 1.5px;
+  color: #6a7a99;
+  margin-bottom: 10px;
+}
+.album-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.album-cell {
+  aspect-ratio: 1;
+  background: #f4ead5;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+.album-cell.locked { background: #e0d4b8; opacity: 0.55; }
+.album-cell svg { width: 70%; height: 70%; }
+.album-cell .emoji-big { font-size: 32px; line-height: 1; }
+.album-cell.locked .emoji-big { filter: grayscale(1) brightness(0.6); }
+.album-cell .name {
+  position: absolute;
+  bottom: 3px;
+  font-size: 9px;
+  font-weight: 700;
+  color: #5a4a26;
+}
+#endScene .ending {
+  color: rgba(255,255,255,0.92);
+  font-size: 14px;
+  text-shadow: 0 1px 4px rgba(0,0,0,0.3);
+  max-width: 320px;
+  line-height: 1.6;
+}
+#endScene .btn-restart {
+  background: rgba(255,255,255,0.92);
+  border: none;
+  color: #2a3a5a;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 10px 22px;
+  border-radius: 999px;
+  cursor: pointer;
+  margin-top: 12px;
+}
+
+/* ── Snow particles ── */
+.snow {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  overflow: hidden;
+}
+.snowflake {
+  position: absolute;
+  top: -10px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.65);
+  animation: fall linear infinite;
+  filter: blur(0.4px);
+}
+@keyframes fall {
+  to { transform: translateY(110vh); }
+}
+</style>
+</head>
+<body>
+
+<div class="snow" id="snow"></div>
+
+<div class="lang" id="lang">
+  <button data-l="ja" class="active">JA</button>
+  <button data-l="en">EN</button>
+</div>
+
+<div class="hud" id="hud" style="display:none">
+  <div class="stage" id="stageLabel">Stage 1 / 8</div>
+  <div class="progress" id="progress"></div>
+</div>
+
+<!-- Title scene -->
+<div id="titleScene" class="scene">
+  <h1 data-i18n="title">あしあと たんてい</h1>
+  <div class="age" data-i18n="age">5〜9さい むけ</div>
+  <div class="title-glass">
+    <svg viewBox="0 0 200 200">
+      <!-- magnifying glass with footprint inside -->
+      <defs>
+        <radialGradient id="lensGrad" cx="40%" cy="35%" r="60%">
+          <stop offset="0%" stop-color="#fff" stop-opacity="0.85"/>
+          <stop offset="55%" stop-color="#bcd0ee" stop-opacity="0.55"/>
+          <stop offset="100%" stop-color="#86a4cf" stop-opacity="0.65"/>
+        </radialGradient>
+      </defs>
+      <line x1="125" y1="125" x2="178" y2="178" stroke="#3a2e1c" stroke-width="14" stroke-linecap="round"/>
+      <line x1="125" y1="125" x2="178" y2="178" stroke="#7a5e34" stroke-width="6" stroke-linecap="round"/>
+      <circle cx="84" cy="84" r="60" fill="url(#lensGrad)" stroke="#3a2e1c" stroke-width="8"/>
+      <!-- footprint inside -->
+      <g transform="translate(84 92) scale(0.8)" fill="#2a3a5a">
+        <ellipse cx="0" cy="14" rx="22" ry="16"/>
+        <ellipse cx="-18" cy="-10" rx="7" ry="8"/>
+        <ellipse cx="-7" cy="-22" rx="6" ry="8"/>
+        <ellipse cx="7" cy="-22" rx="6" ry="8"/>
+        <ellipse cx="18" cy="-10" rx="7" ry="8"/>
+      </g>
+      <!-- glint -->
+      <circle cx="64" cy="62" r="14" fill="#fff" opacity="0.6"/>
+      <circle cx="56" cy="56" r="6" fill="#fff" opacity="0.85"/>
+    </svg>
+  </div>
+  <div class="sub" data-i18n="subtitle">ゆきの もりに のこされた あしあと。だれが あるいたかな？</div>
+  <button class="btn-start" id="btnStart" data-i18n="btnStart">▶ はじめる</button>
+</div>
+
+<!-- Play scene -->
+<div id="playScene" class="scene hidden">
+  <div class="prompt-bar" id="prompt" data-i18n="prompt">だれが ここを あるいた？</div>
+  <div class="terrain" id="terrain"></div>
+  <div class="scrollhint" id="hint" data-i18n="hint">→ ゆびで なぞる</div>
+  <div class="clue-bubble" id="clue"></div>
+  <div class="bottom-cta">
+    <button class="btn-guess" id="btnGuess" data-i18n="btnGuess">こたえる</button>
+  </div>
+</div>
+
+<!-- Choose modal -->
+<div id="chooseModal" class="modal-bg hidden">
+  <div class="modal">
+    <h2 data-i18n="chooseQ">だれの あしあと？</h2>
+    <div class="choices" id="choices"></div>
+  </div>
+</div>
+
+<!-- Reveal modal -->
+<div id="revealModal" class="modal-bg hidden">
+  <div class="modal">
+    <h2 id="revealName"></h2>
+    <div class="reveal-anim">
+      <div class="trail-prints" id="revealPrints"></div>
+      <svg id="revealAnimal" viewBox="0 0 100 60"></svg>
+    </div>
+    <div class="fact" id="revealFact"></div>
+    <button class="btn-next" id="btnNext" data-i18n="btnNext">つぎの あしあと →</button>
+  </div>
+</div>
+
+<!-- End scene -->
+<div id="endScene" class="scene hidden">
+  <h1 data-i18n="endTitle">🏆 ぜんぶ できたね！</h1>
+  <div class="album">
+    <h3 data-i18n="albumTitle">あしあとずかん</h3>
+    <div class="album-grid" id="albumGrid"></div>
+  </div>
+  <div class="ending" data-i18n="ending">こんど ゆきの ひに、おそとで ほんものの あしあとを さがしてみよう。</div>
+  <button class="btn-restart" id="btnRestart" data-i18n="btnRestart">↻ もういちど</button>
+</div>
+
+<script>
+/* ─────────── i18n ─────────── */
+const I18N = {
+  ja: {
+    title: "あしあと たんてい",
+    age: "5〜9さい むけ",
+    subtitle: "ゆきの もりに のこされた あしあと。だれが あるいたかな？",
+    btnStart: "▶ はじめる",
+    prompt: "だれが ここを あるいた？",
+    hint: "→ ゆびで なぞる",
+    btnGuess: "こたえる",
+    chooseQ: "だれの あしあと？",
+    btnNext: "つぎの あしあと →",
+    endTitle: "🏆 ぜんぶ できたね！",
+    albumTitle: "あしあとずかん",
+    ending: "こんど ゆきの ひに、おそとで ほんものの あしあとを さがしてみよう。",
+    btnRestart: "↻ もういちど",
+    soClose: "おしい！",
+    correct: "せいかい！",
+    stageOf: (a,b) => `ステージ ${a} / ${b}`
+  },
+  en: {
+    title: "Footprint Detective",
+    age: "Ages 5–9",
+    subtitle: "Tracks left in a snowy forest. Who walked here?",
+    btnStart: "▶ Start",
+    prompt: "Who walked here?",
+    hint: "→ Drag to follow",
+    btnGuess: "Answer",
+    chooseQ: "Whose tracks?",
+    btnNext: "Next trail →",
+    endTitle: "🏆 You found them all!",
+    albumTitle: "Track Album",
+    ending: "Next snowy day — try finding real animal tracks outside.",
+    btnRestart: "↻ Play again",
+    soClose: "So close!",
+    correct: "Right!",
+    stageOf: (a,b) => `Stage ${a} / ${b}`
+  }
+};
+
+/* ─────────── Animal data ─────────── */
+// Each animal has: id, name (ja/en), gait pattern (function returns array of footprint groups), silhouette SVG, walking SVG, fact
+// All footprint scales boosted ~3.5x; fill is dark with shadow for "snow indentation" feel
+const PRINT_FILL = "#1c2840";
+const PRINT_OP = "0.85";
+const PRINT = {
+  // small bird-track (3 toes) — used for sparrow
+  bird: (x, y, scale=1, flip=false) => {
+    const sx = flip ? -1 : 1;
+    return `<g transform="translate(${x} ${y}) scale(${scale*sx} ${scale})" fill="${PRINT_FILL}" opacity="${PRINT_OP}">
+      <ellipse cx="0" cy="0" rx="2.4" ry="3.4"/>
+      <path d="M 0 -1 L -7 -10 L -5.5 -11 L 0 -2 Z"/>
+      <path d="M 0 -2 L -1 -12 L 1 -12 L 0.5 -2 Z"/>
+      <path d="M 0 -1 L 7 -10 L 5.5 -11 L 0 -2 Z"/>
+      <path d="M -1 0 L -4 4 L -3 5 L 0 1 Z"/>
+    </g>`;
+  },
+  // small front paw (rabbit) — round, 4 toes
+  pawSmall: (x, y, scale=1) => {
+    return `<g transform="translate(${x} ${y}) scale(${scale})" fill="${PRINT_FILL}" opacity="${PRINT_OP}">
+      <ellipse cx="0" cy="2.5" rx="4.5" ry="3.8"/>
+      <ellipse cx="-3.5" cy="-2.5" rx="1.7" ry="2.1"/>
+      <ellipse cx="-1.2" cy="-4.5" rx="1.6" ry="2.1"/>
+      <ellipse cx="1.2" cy="-4.5" rx="1.6" ry="2.1"/>
+      <ellipse cx="3.5" cy="-2.5" rx="1.7" ry="2.1"/>
+    </g>`;
+  },
+  // big back paw (rabbit) — long oval
+  pawBig: (x, y, scale=1) => {
+    return `<g transform="translate(${x} ${y}) scale(${scale})" fill="${PRINT_FILL}" opacity="${PRINT_OP}">
+      <ellipse cx="0" cy="2" rx="5" ry="11"/>
+      <ellipse cx="-3.6" cy="-9" rx="1.7" ry="2.3"/>
+      <ellipse cx="-1.2" cy="-11" rx="1.6" ry="2.3"/>
+      <ellipse cx="1.2" cy="-11" rx="1.6" ry="2.3"/>
+      <ellipse cx="3.6" cy="-9" rx="1.7" ry="2.3"/>
+    </g>`;
+  },
+  // canine paw (fox/dog) — 4 toes, claws optional
+  canine: (x, y, scale=1, claws=false) => {
+    const clawMarks = claws ? `
+      <line x1="-3.6" y1="-6" x2="-4" y2="-9.5" stroke="${PRINT_FILL}" stroke-width="1.2" stroke-linecap="round"/>
+      <line x1="-1.2" y1="-8" x2="-1.2" y2="-12" stroke="${PRINT_FILL}" stroke-width="1.2" stroke-linecap="round"/>
+      <line x1="1.2" y1="-8" x2="1.2" y2="-12" stroke="${PRINT_FILL}" stroke-width="1.2" stroke-linecap="round"/>
+      <line x1="3.6" y1="-6" x2="4" y2="-9.5" stroke="${PRINT_FILL}" stroke-width="1.2" stroke-linecap="round"/>` : '';
+    return `<g transform="translate(${x} ${y}) scale(${scale})" fill="${PRINT_FILL}" opacity="${PRINT_OP}">
+      <ellipse cx="0" cy="3" rx="5.4" ry="4.4"/>
+      <ellipse cx="-3.6" cy="-3.5" rx="1.8" ry="2.4"/>
+      <ellipse cx="-1.2" cy="-5.5" rx="1.6" ry="2.4"/>
+      <ellipse cx="1.2" cy="-5.5" rx="1.6" ry="2.4"/>
+      <ellipse cx="3.6" cy="-3.5" rx="1.8" ry="2.4"/>${clawMarks}
+    </g>`;
+  },
+  // cat paw — round, no claws, 4 toes
+  catPaw: (x, y, scale=1) => {
+    return `<g transform="translate(${x} ${y}) scale(${scale})" fill="${PRINT_FILL}" opacity="${PRINT_OP}">
+      <ellipse cx="0" cy="2.5" rx="5" ry="4"/>
+      <ellipse cx="-3.6" cy="-3" rx="1.8" ry="2.3"/>
+      <ellipse cx="-1.2" cy="-4.8" rx="1.7" ry="2.3"/>
+      <ellipse cx="1.2" cy="-4.8" rx="1.7" ry="2.3"/>
+      <ellipse cx="3.6" cy="-3" rx="1.8" ry="2.3"/>
+    </g>`;
+  },
+  // deer hoof — two cloven crescents
+  deerHoof: (x, y, scale=1) => {
+    return `<g transform="translate(${x} ${y}) scale(${scale})" fill="${PRINT_FILL}" opacity="${PRINT_OP}">
+      <path d="M -4 -7 Q -5.5 0 -3.5 6 Q -1.2 6 -1.2 -1 Q -1.6 -6 -4 -7 Z"/>
+      <path d="M 4 -7 Q 5.5 0 3.5 6 Q 1.2 6 1.2 -1 Q 1.6 -6 4 -7 Z"/>
+    </g>`;
+  },
+  // bear paw — large, 5 toes, claws
+  bearPaw: (x, y, scale=1) => {
+    return `<g transform="translate(${x} ${y}) scale(${scale})" fill="${PRINT_FILL}" opacity="0.92">
+      <ellipse cx="0" cy="4" rx="8" ry="6.5"/>
+      <ellipse cx="-6" cy="-3.5" rx="2.1" ry="2.8"/>
+      <ellipse cx="-3" cy="-6.5" rx="1.9" ry="2.7"/>
+      <ellipse cx="0" cy="-7.8" rx="1.8" ry="2.8"/>
+      <ellipse cx="3" cy="-6.5" rx="1.9" ry="2.7"/>
+      <ellipse cx="6" cy="-3.5" rx="2.1" ry="2.8"/>
+      <line x1="-6" y1="-6" x2="-6.5" y2="-10.5" stroke="${PRINT_FILL}" stroke-width="1.4" stroke-linecap="round"/>
+      <line x1="-3" y1="-9" x2="-3" y2="-13.5" stroke="${PRINT_FILL}" stroke-width="1.4" stroke-linecap="round"/>
+      <line x1="0" y1="-10.5" x2="0" y2="-15" stroke="${PRINT_FILL}" stroke-width="1.4" stroke-linecap="round"/>
+      <line x1="3" y1="-9" x2="3" y2="-13.5" stroke="${PRINT_FILL}" stroke-width="1.4" stroke-linecap="round"/>
+      <line x1="6" y1="-6" x2="6.5" y2="-10.5" stroke="${PRINT_FILL}" stroke-width="1.4" stroke-linecap="round"/>
+    </g>`;
+  },
+  // squirrel small paw — 4 fingers, splayed
+  squirrelPaw: (x, y, scale=1) => {
+    return `<g transform="translate(${x} ${y}) scale(${scale})" fill="${PRINT_FILL}" opacity="${PRINT_OP}">
+      <ellipse cx="0" cy="1.5" rx="2.6" ry="3.2"/>
+      <ellipse cx="-3.6" cy="-2.5" rx="1.1" ry="2"/>
+      <ellipse cx="-1.2" cy="-4.5" rx="1.1" ry="2"/>
+      <ellipse cx="1.2" cy="-4.5" rx="1.1" ry="2"/>
+      <ellipse cx="3.6" cy="-2.5" rx="1.1" ry="2"/>
+    </g>`;
+  },
+};
+
+const ANIMALS = [
+  {
+    id: 'sparrow',
+    name: { ja: 'すずめ', en: 'Sparrow' },
+    emoji: '🐦',
+    pattern: (start, len) => {
+      // hopping bird: pairs of small bird tracks every ~140px
+      const out = [];
+      let x = start;
+      const step = 140;
+      for (let i = 0; i < len; i++) {
+        out.push(PRINT.bird(x, 0, 2.6, false));
+        out.push(PRINT.bird(x + 26, 8, 2.6, true));
+        x += step;
+      }
+      return out.join('');
+    },
+    silhouette: `<svg viewBox="0 0 100 80"><path fill="#1a1a26" d="M 20 50 Q 25 30 45 28 Q 55 26 65 32 L 78 26 L 75 36 L 80 38 Q 70 50 50 52 Q 30 55 20 50 Z M 35 55 L 30 65 M 50 55 L 47 65"/><circle cx="58" cy="32" r="1.5" fill="#fff"/></svg>`,
+    walking: `<svg viewBox="0 0 100 60"><g><path fill="#2a2a3a" d="M 20 38 Q 25 22 45 22 Q 56 20 64 26 L 76 22 L 73 30 L 78 32 Q 68 42 50 42 Q 30 44 20 38 Z M 35 44 L 32 52 M 50 44 L 48 52"/><circle cx="58" cy="26" r="1.4" fill="#fff"/></g></svg>`,
+    clue: { ja: 'ぴょん ぴょん…', en: 'Hop hop…' },
+    fact: {
+      ja: "<strong>すずめは あるかない</strong>。あしを そろえて <strong>ぴょん と とぶ</strong>から、あしあとが <strong>2つ ずつ ならぶ</strong>。",
+      en: "<strong>Sparrows don't walk.</strong> They <strong>hop</strong> with both feet together — that's why their tracks come in <strong>pairs</strong>."
+    }
+  },
+  {
+    id: 'rabbit',
+    name: { ja: 'うさぎ', en: 'Rabbit' },
+    emoji: '🐇',
+    pattern: (start, len) => {
+      // bound gait: small front paws BEHIND, big back paws AHEAD
+      const out = [];
+      let x = start;
+      const step = 220;
+      for (let i = 0; i < len; i++) {
+        // back paws (big, in front)
+        out.push(PRINT.pawBig(x, -10, 2.0));
+        out.push(PRINT.pawBig(x + 28, -10, 2.0));
+        // front paws (small, behind)
+        out.push(PRINT.pawSmall(x + 56, 18, 2.0));
+        out.push(PRINT.pawSmall(x + 76, 30, 2.0));
+        x += step;
+      }
+      return out.join('');
+    },
+    silhouette: `<svg viewBox="0 0 100 80"><path fill="#1a1a26" d="M 30 65 Q 18 50 22 38 Q 24 28 30 26 L 28 8 L 34 24 L 42 22 L 38 6 L 46 22 Q 60 22 70 32 Q 80 44 75 58 Q 78 62 75 66 Q 70 68 65 64 Q 50 70 30 65 Z"/><circle cx="62" cy="32" r="1.5" fill="#fff"/></svg>`,
+    walking: `<svg viewBox="0 0 100 60"><g><path fill="#2a2a3a" d="M 18 45 Q 8 30 14 22 Q 16 14 22 12 L 18 -2 L 26 10 L 32 8 L 28 -4 L 36 8 Q 50 8 60 18 Q 72 28 68 42 Q 72 46 68 50 Q 62 52 58 48 Q 38 52 18 45 Z"/><circle cx="52" cy="20" r="1.4" fill="#fff"/></g></svg>`,
+    clue: { ja: 'うしろあしが まえに！', en: 'Back feet land in front!' },
+    fact: {
+      ja: "<strong>うしろの 大きな あしが、まえの 小さな あしより さきに ある</strong>。これは うさぎが <strong>とぶ ように はしる</strong>から。<strong>後足を 前足の そとがわに ついて 着地する</strong>、これが バウンド歩行。",
+      en: "<strong>The big back paws land in FRONT of the small front paws.</strong> Rabbits <strong>bound</strong> — they leap, swinging their long back legs around their short front legs and landing first."
+    }
+  },
+  {
+    id: 'fox',
+    name: { ja: 'きつね', en: 'Fox' },
+    emoji: '🦊',
+    pattern: (start, len) => {
+      // direct register - prints fall almost in a straight line
+      const out = [];
+      let x = start;
+      const step = 130;
+      for (let i = 0; i < len; i++) {
+        const yJitter = (i % 2 === 0) ? -3 : 3;
+        out.push(PRINT.canine(x, yJitter, 1.9, false));
+        x += step;
+      }
+      return out.join('');
+    },
+    silhouette: `<svg viewBox="0 0 100 80"><path fill="#1a1a26" d="M 12 60 L 22 42 L 18 28 L 28 32 L 34 18 L 42 28 Q 56 26 65 34 L 78 24 Q 82 32 78 40 L 88 56 L 80 56 L 78 64 Q 68 64 60 60 Q 40 66 26 62 Q 18 66 12 60 Z"/><circle cx="60" cy="32" r="1.5" fill="#fff"/></svg>`,
+    walking: `<svg viewBox="0 0 100 60"><g><path fill="#2a2a3a" d="M 8 42 L 18 24 L 14 10 L 24 14 L 30 0 L 38 10 Q 52 8 61 16 L 74 6 Q 78 14 74 22 L 84 38 L 76 38 L 74 46 Q 64 46 56 42 Q 36 48 22 44 Q 14 48 8 42 Z"/><circle cx="56" cy="14" r="1.4" fill="#fff"/></g></svg>`,
+    clue: { ja: 'まっすぐ いちれつ', en: 'A straight line' },
+    fact: {
+      ja: "<strong>きつねは あしあとが いちれつ に ならぶ</strong>。ちからを むだなく つかうため、<strong>あとあしを まえあしと おなじ ばしょに おく</strong>（ダイレクトレジスター）。<strong>イヌ より もっと まっすぐ</strong>。",
+      en: "<strong>Fox tracks form a near-perfect straight line.</strong> To save energy, the fox places each <strong>back paw exactly where the front paw was</strong> (direct register) — straighter than dog tracks."
+    }
+  },
+  {
+    id: 'cat',
+    name: { ja: 'ねこ', en: 'Cat' },
+    emoji: '🐈',
+    pattern: (start, len) => {
+      const out = [];
+      let x = start;
+      const step = 130;
+      for (let i = 0; i < len; i++) {
+        const yJitter = (i % 2 === 0) ? -5 : 5;
+        out.push(PRINT.catPaw(x, yJitter, 1.9));
+        x += step;
+      }
+      return out.join('');
+    },
+    silhouette: `<svg viewBox="0 0 100 80"><path fill="#1a1a26" d="M 18 60 Q 14 36 28 28 L 22 12 L 32 24 L 42 20 L 38 8 L 46 22 Q 64 22 70 32 Q 76 40 76 50 L 84 56 L 80 60 Q 76 62 70 60 Q 50 64 30 62 Q 22 64 18 60 Z"/><circle cx="60" cy="30" r="1.5" fill="#fff"/></svg>`,
+    walking: `<svg viewBox="0 0 100 60"><g><path fill="#2a2a3a" d="M 14 42 Q 10 18 24 10 L 18 -6 L 28 6 L 38 2 L 34 -10 L 42 4 Q 60 4 66 14 Q 72 22 72 32 L 80 38 L 76 42 Q 72 44 66 42 Q 46 46 26 44 Q 18 46 14 42 Z"/><circle cx="56" cy="12" r="1.4" fill="#fff"/></g></svg>`,
+    clue: { ja: 'つめが ない…', en: 'No claws…' },
+    fact: {
+      ja: "<strong>つめの あとが ない</strong>のが ねこの あしあと。ねこは あるく とき <strong>つめを しまっている</strong>から。イヌ や きつねは つめが いつも 出ているので、あしあとに つめの あとが のこる。",
+      en: "<strong>No claw marks</strong> — that's a cat. Cats <strong>retract their claws</strong> while walking. Dogs and foxes can't, so their tracks always show claws."
+    }
+  },
+  {
+    id: 'dog',
+    name: { ja: 'いぬ', en: 'Dog' },
+    emoji: '🐕',
+    pattern: (start, len) => {
+      const out = [];
+      let x = start;
+      const step = 150;
+      for (let i = 0; i < len; i++) {
+        const yJitter = (i % 2 === 0) ? -18 : 18;
+        out.push(PRINT.canine(x, yJitter, 2.2, true));
+        x += step;
+      }
+      return out.join('');
+    },
+    silhouette: `<svg viewBox="0 0 100 80"><path fill="#1a1a26" d="M 14 62 L 16 44 Q 14 30 28 26 L 22 18 Q 28 14 34 18 L 38 24 Q 50 22 60 28 L 76 22 Q 82 26 78 34 L 86 56 L 80 60 L 78 66 Q 70 66 64 60 Q 44 66 28 64 Q 18 66 14 62 Z"/><circle cx="62" cy="28" r="1.5" fill="#fff"/></svg>`,
+    walking: `<svg viewBox="0 0 100 60"><g><path fill="#2a2a3a" d="M 10 44 L 12 26 Q 10 12 24 8 L 18 0 Q 24 -4 30 0 L 34 6 Q 46 4 56 10 L 72 4 Q 78 8 74 16 L 82 38 L 76 42 L 74 48 Q 66 48 60 42 Q 40 48 24 46 Q 14 48 10 44 Z"/><circle cx="58" cy="10" r="1.4" fill="#fff"/></g></svg>`,
+    clue: { ja: 'つめが ある！', en: 'Claws showing!' },
+    fact: {
+      ja: "<strong>つめの あとが ある</strong>のが いぬ。あるきかた は <strong>ねこ より ジグザグ</strong>。きつねより ちょっと だらしない。<strong>いえの まわりに ある いちばん おおきな ヒント</strong>かもね。",
+      en: "<strong>Claw marks visible</strong> = dog. Their gait is <strong>more zigzag than a cat's</strong>, less straight than a fox's. Probably the most common track around your house."
+    }
+  },
+  {
+    id: 'deer',
+    name: { ja: 'しか', en: 'Deer' },
+    emoji: '🦌',
+    pattern: (start, len) => {
+      const out = [];
+      let x = start;
+      const step = 180;
+      for (let i = 0; i < len; i++) {
+        const yJitter = (i % 2 === 0) ? -16 : 16;
+        out.push(PRINT.deerHoof(x, yJitter, 2.4));
+        x += step;
+      }
+      return out.join('');
+    },
+    silhouette: `<svg viewBox="0 0 100 80"><path fill="#1a1a26" d="M 16 64 L 16 42 Q 14 26 26 22 L 20 12 L 28 14 L 28 4 L 34 14 L 38 6 L 36 16 Q 46 14 54 18 Q 64 14 72 18 L 78 8 Q 84 14 78 22 L 84 30 L 80 34 L 80 60 L 76 64 Q 70 64 66 56 Q 50 64 36 62 L 36 60 Q 22 66 16 64 Z M 24 -2 L 22 6 M 28 -4 L 28 4 M 32 -2 L 32 6"/><circle cx="62" cy="22" r="1.4" fill="#fff"/></svg>`,
+    walking: `<svg viewBox="0 0 100 60"><g><path fill="#2a2a3a" d="M 12 46 L 12 24 Q 10 8 22 4 L 16 -6 L 24 -4 L 24 -14 L 30 -4 L 34 -12 L 32 -2 Q 42 -4 50 0 Q 60 -4 68 0 L 74 -10 Q 80 -4 74 4 L 80 12 L 76 16 L 76 42 L 72 46 Q 66 46 62 38 Q 46 46 32 44 L 32 42 Q 18 48 12 46 Z M 20 -20 L 18 -12 M 24 -22 L 24 -14 M 28 -20 L 28 -12"/><circle cx="58" cy="4" r="1.4" fill="#fff"/></g></svg>`,
+    clue: { ja: 'ハート みたい！', en: 'Like a heart!' },
+    fact: {
+      ja: "<strong>ハートを ふたつに わった ような あと</strong>は しか。ひづめが <strong>2つに わかれている</strong>（偶蹄類 ぐうているい）から。うし、いのしし、やぎ も おなじ なかま。",
+      en: "<strong>Two crescents like a split heart</strong> = deer. Deer hooves are <strong>cloven (split in two)</strong> — they're \"even-toed\". Cows, pigs, and goats are cousins."
+    }
+  },
+  {
+    id: 'bear',
+    name: { ja: 'くま', en: 'Bear' },
+    emoji: '🐻',
+    pattern: (start, len) => {
+      const out = [];
+      let x = start;
+      const step = 220;
+      for (let i = 0; i < len; i++) {
+        const yJitter = (i % 2 === 0) ? -28 : 28;
+        out.push(PRINT.bearPaw(x, yJitter, 2.4));
+        x += step;
+      }
+      return out.join('');
+    },
+    silhouette: `<svg viewBox="0 0 100 80"><path fill="#1a1a26" d="M 20 64 L 18 50 Q 14 32 24 22 Q 18 16 22 10 Q 28 8 32 14 Q 44 8 54 14 Q 60 8 66 12 Q 72 16 68 24 Q 80 30 80 46 Q 84 58 78 64 Q 70 66 64 60 Q 44 66 30 64 Q 24 66 20 64 Z"/><circle cx="38" cy="22" r="1.5" fill="#fff"/><circle cx="56" cy="22" r="1.5" fill="#fff"/></svg>`,
+    walking: `<svg viewBox="0 0 100 60"><g><path fill="#2a2a3a" d="M 16 46 L 14 32 Q 10 14 20 4 Q 14 -2 18 -8 Q 24 -10 28 -4 Q 40 -10 50 -4 Q 56 -10 62 -6 Q 68 -2 64 6 Q 76 12 76 28 Q 80 40 74 46 Q 66 48 60 42 Q 40 48 26 46 Q 20 48 16 46 Z"/><circle cx="34" cy="4" r="1.4" fill="#fff"/><circle cx="52" cy="4" r="1.4" fill="#fff"/></g></svg>`,
+    clue: { ja: 'おおきい！', en: 'Big!' },
+    fact: {
+      ja: "<strong>おおきな ５本ゆびの あしあと</strong>は くま。ヒトと おなじで <strong>かかとを 地面に つけて あるく</strong>（蹠行 しょこう）。だから あしあとが <strong>ながく</strong> なる。",
+      en: "<strong>Big 5-toed prints with claws</strong> = bear. Bears are <strong>plantigrade</strong> — like humans, they put their <strong>whole heel on the ground</strong>. That's why the print looks long."
+    }
+  },
+  {
+    id: 'squirrel',
+    name: { ja: 'りす', en: 'Squirrel' },
+    emoji: '🐿️',
+    pattern: (start, len) => {
+      // bound: 4 paws cluster (front pair behind, back pair forward), then big gap
+      const out = [];
+      let x = start;
+      const step = 200;
+      for (let i = 0; i < len; i++) {
+        // back paws side by side (in front, upper)
+        out.push(PRINT.pawSmall(x, -14, 1.6));
+        out.push(PRINT.pawSmall(x + 22, -14, 1.6));
+        // front paws (paired, behind, lower)
+        out.push(PRINT.squirrelPaw(x + 44, 14, 1.7));
+        out.push(PRINT.squirrelPaw(x + 60, 24, 1.7));
+        x += step;
+      }
+      return out.join('');
+    },
+    silhouette: `<svg viewBox="0 0 100 80"><path fill="#1a1a26" d="M 14 64 Q 18 42 28 36 L 24 22 Q 26 12 34 12 Q 40 14 38 24 L 44 32 Q 56 32 62 40 L 68 32 Q 76 24 80 16 Q 88 16 88 26 Q 86 38 76 46 L 78 56 Q 76 64 68 64 Q 60 60 58 52 Q 38 64 22 64 Q 16 66 14 64 Z"/><circle cx="36" cy="20" r="1.4" fill="#fff"/></svg>`,
+    walking: `<svg viewBox="0 0 100 60"><g><path fill="#2a2a3a" d="M 10 46 Q 14 24 24 18 L 20 4 Q 22 -6 30 -6 Q 36 -4 34 6 L 40 14 Q 52 14 58 22 L 64 14 Q 72 6 76 -2 Q 84 -2 84 8 Q 82 20 72 28 L 74 38 Q 72 46 64 46 Q 56 42 54 34 Q 34 46 18 46 Q 12 48 10 46 Z"/><circle cx="32" cy="2" r="1.4" fill="#fff"/></g></svg>`,
+    clue: { ja: 'よっつ かたまり', en: '4 paws clustered' },
+    fact: {
+      ja: "<strong>よつあしの あしあとが ひとかたまり</strong>に なるのが りす。<strong>ぴょんと とんで、4本の あしを ぜんぶ つくのが いっしょ</strong>。「とぶ あしあと」と「あいだの あき」が こうごに ある。",
+      en: "<strong>4 paws clustered together</strong> = squirrel. They <strong>bound with all four paws landing nearly at once</strong>, then leap a big gap before the next cluster."
+    }
+  }
+];
+
+/* ─────────── Game state ─────────── */
+let state = {
+  lang: localStorage.getItem('ashiato.lang') || 'ja',
+  order: [],
+  idx: 0,
+  scrollX: 0,
+  reachedEnd: false,
+  album: JSON.parse(localStorage.getItem('ashiato.album') || '[]')
+};
+
+const PADDING_LEFT = 200;
+const TRAIL_LEN = 6;
+const TERRAIN_HEIGHT_RATIO = 1; // matches body
+
+/* ─────────── i18n apply ─────────── */
+function applyI18n() {
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const k = el.dataset.i18n;
+    if (I18N[state.lang] && I18N[state.lang][k] && typeof I18N[state.lang][k] === 'string') {
+      el.textContent = I18N[state.lang][k];
+    }
+  });
+  document.documentElement.lang = state.lang;
+  document.querySelectorAll('#lang button').forEach(b => {
+    b.classList.toggle('active', b.dataset.l === state.lang);
+  });
+}
+document.querySelectorAll('#lang button').forEach(b => {
+  b.addEventListener('click', () => {
+    state.lang = b.dataset.l;
+    localStorage.setItem('ashiato.lang', state.lang);
+    applyI18n();
+    if (!document.getElementById('hud').dataset.hidden) updateHud();
+  });
+});
+
+/* ─────────── Snow ─────────── */
+function makeSnow() {
+  const snow = document.getElementById('snow');
+  for (let i = 0; i < 28; i++) {
+    const s = document.createElement('div');
+    s.className = 'snowflake';
+    s.style.left = (Math.random() * 100) + '%';
+    s.style.animationDuration = (8 + Math.random() * 9) + 's';
+    s.style.animationDelay = (-Math.random() * 14) + 's';
+    s.style.opacity = (0.4 + Math.random() * 0.5);
+    const sz = 3 + Math.random() * 4;
+    s.style.width = s.style.height = sz + 'px';
+    snow.appendChild(s);
+  }
+}
+makeSnow();
+
+/* ─────────── Build trail SVG ─────────── */
+const STEP_BY_ANIMAL = { sparrow: 140, rabbit: 220, fox: 130, cat: 130, dog: 150, deer: 180, bear: 220, squirrel: 200 };
+
+function buildTerrain(animal) {
+  const stepX = STEP_BY_ANIMAL[animal.id] || 150;
+  const trailEnd = PADDING_LEFT + stepX * TRAIL_LEN;
+  const W = Math.max(2400, trailEnd + 600);
+  const H = window.innerHeight;
+  const baselineY = H * 0.62;
+
+  let bg = `
+    <defs>
+      <linearGradient id="hill" x1="0" x2="0" y1="0" y2="1">
+        <stop offset="0%" stop-color="#d3d8e8"/>
+        <stop offset="100%" stop-color="#f4f6fb"/>
+      </linearGradient>
+      <radialGradient id="snowGlow" cx="50%" cy="100%" r="60%">
+        <stop offset="0%" stop-color="#fff" stop-opacity="0.55"/>
+        <stop offset="100%" stop-color="#fff" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="treeShade" x1="0" x2="0" y1="0" y2="1">
+        <stop offset="0%" stop-color="#2a3a5a"/>
+        <stop offset="100%" stop-color="#1a2440"/>
+      </linearGradient>
+    </defs>`;
+
+  // far rolling hills
+  bg += `<path d="M 0 ${baselineY-30} Q ${W*0.15} ${baselineY-60} ${W*0.3} ${baselineY-40} T ${W*0.6} ${baselineY-50} T ${W*0.9} ${baselineY-30} L ${W} ${baselineY-20} L ${W} ${H} L 0 ${H} Z" fill="url(#hill)"/>`;
+
+  // pine trees — fewer, behind the snow line, deterministic placement
+  let trees = '';
+  const treeCount = Math.floor(W / 200);
+  for (let i = 0; i < treeCount; i++) {
+    // pseudo-random but stable per stage
+    const seed = (i * 73 + animal.id.charCodeAt(0)) % 100;
+    const tx = (W / treeCount) * i + 60 + (seed % 80);
+    const tyTop = baselineY - 130 - (seed % 40); // tree top
+    const sc = 0.55 + ((seed % 17) / 30);
+    const opacity = 0.45 + ((seed % 11) / 25);
+    // simple triangular pine, base sits at baselineY - 14 (just above ground)
+    const baseY = baselineY - 14;
+    const treeH = baseY - tyTop;
+    const halfW = treeH * 0.32;
+    trees += `<g opacity="${opacity}">
+      <path d="M ${tx} ${tyTop} L ${tx-halfW} ${baseY} L ${tx+halfW} ${baseY} Z" fill="url(#treeShade)"/>
+      <path d="M ${tx} ${tyTop} L ${tx-halfW*0.6} ${tyTop+treeH*0.55} L ${tx+halfW*0.6} ${tyTop+treeH*0.55} Z" fill="#fff" opacity="0.16"/>
+    </g>`;
+  }
+  bg += trees;
+
+  // snow drift / ground
+  bg += `<path d="M 0 ${baselineY-12} Q ${W*0.1} ${baselineY-22} ${W*0.25} ${baselineY-14} T ${W*0.55} ${baselineY-16} T ${W} ${baselineY-10} L ${W} ${H} L 0 ${H} Z" fill="#fafbfd"/>`;
+  bg += `<rect x="0" y="${baselineY}" width="${W}" height="${H-baselineY}" fill="url(#snowGlow)" opacity="0.5"/>`;
+
+  // start marker
+  bg += `<g transform="translate(${PADDING_LEFT - 70} ${baselineY+30})">
+    <text x="0" y="-58" font-size="13" font-weight="800" fill="#3a4a6a" font-family="sans-serif" letter-spacing="1.5">${state.lang==='ja'?'スタート':'START'}</text>
+    <circle cx="0" cy="0" r="9" fill="#f1c75d"/>
+    <circle cx="0" cy="0" r="16" fill="none" stroke="#f1c75d" stroke-width="2.5" opacity="0.55"/>
+    <path d="M 14 0 L 32 -6 L 28 0 L 32 6 Z" fill="#f1c75d"/>
+  </g>`;
+
+  // tracks
+  const printsGroup = animal.pattern(PADDING_LEFT, TRAIL_LEN);
+  const tracks = `<g transform="translate(0 ${baselineY+22})">${printsGroup}</g>`;
+
+  // end marker (question mark)
+  const endX = trailEnd + 40;
+  bg += `<g transform="translate(${endX} ${baselineY-60})">
+    <circle cx="0" cy="20" r="6" fill="#fff" opacity="0.5"/>
+    <circle cx="0" cy="0" r="32" fill="#fff" opacity="0.95" stroke="#2a3a5a" stroke-width="4"/>
+    <text x="0" y="11" font-size="40" font-weight="800" fill="#2a3a5a" text-anchor="middle" font-family="sans-serif">?</text>
+  </g>`;
+
+  return {
+    svg: `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMinYMid slice" style="width:${W}px;height:${H}px;">${bg}${tracks}</svg>`,
+    width: W,
+    endX: endX
+  };
+}
+
+/* ─────────── Drag-to-pan ─────────── */
+const terrain = document.getElementById('terrain');
+const playScene = document.getElementById('playScene');
+const hint = document.getElementById('hint');
+const btnGuess = document.getElementById('btnGuess');
+
+let dragging = false;
+let dragStartX = 0;
+let dragStartScroll = 0;
+let lastDragX = 0;
+let dragVelocity = 0;
+let lastDragTime = 0;
+let momentumRAF = null;
+let currentTerrainWidth = 3000;
+let currentEndX = 1000;
+
+function setScroll(x) {
+  const max = currentTerrainWidth - window.innerWidth + 60;
+  const min = -60;
+  state.scrollX = Math.min(max, Math.max(min, x));
+  terrain.style.transform = `translateX(${-state.scrollX}px)`;
+  // reveal end?
+  if (!state.reachedEnd && state.scrollX > currentEndX - window.innerWidth * 0.7) {
+    state.reachedEnd = true;
+    btnGuess.classList.add('ready');
+  }
+  if (state.scrollX > 80) hint.classList.add('hide');
+}
+
+function onPointerDown(e) {
+  if (e.target.closest('.bottom-cta') || e.target.closest('.lang') || e.target.closest('.modal-bg')) return;
+  dragging = true;
+  cancelAnimationFrame(momentumRAF);
+  const x = (e.touches ? e.touches[0].clientX : e.clientX);
+  dragStartX = x;
+  lastDragX = x;
+  dragStartScroll = state.scrollX;
+  dragVelocity = 0;
+  lastDragTime = performance.now();
+}
+function onPointerMove(e) {
+  if (!dragging) return;
+  const x = (e.touches ? e.touches[0].clientX : e.clientX);
+  const dt = performance.now() - lastDragTime;
+  if (dt > 0) dragVelocity = (lastDragX - x) / dt;
+  lastDragX = x;
+  lastDragTime = performance.now();
+  setScroll(dragStartScroll + (dragStartX - x));
+  // show clue near touched footprint
+  showClueIfNearPrint(x, e.touches ? e.touches[0].clientY : e.clientY);
+}
+function onPointerUp() {
+  if (!dragging) return;
+  dragging = false;
+  // momentum
+  let v = dragVelocity * 12;
+  function step() {
+    if (Math.abs(v) < 0.5) return;
+    setScroll(state.scrollX + v);
+    v *= 0.93;
+    momentumRAF = requestAnimationFrame(step);
+  }
+  momentumRAF = requestAnimationFrame(step);
+}
+playScene.addEventListener('touchstart', onPointerDown, { passive: true });
+playScene.addEventListener('touchmove', onPointerMove, { passive: true });
+playScene.addEventListener('touchend', onPointerUp);
+playScene.addEventListener('mousedown', onPointerDown);
+window.addEventListener('mousemove', onPointerMove);
+window.addEventListener('mouseup', onPointerUp);
+
+/* ─────────── Clue bubbles ─────────── */
+const clueEl = document.getElementById('clue');
+let clueTimer;
+function showClue(text, x, y) {
+  clueEl.textContent = text;
+  clueEl.style.left = x + 'px';
+  clueEl.style.top = y + 'px';
+  clueEl.classList.add('show');
+  clearTimeout(clueTimer);
+  clueTimer = setTimeout(() => clueEl.classList.remove('show'), 1100);
+}
+let lastClueAt = 0;
+function showClueIfNearPrint(clientX, clientY) {
+  // throttle
+  const now = performance.now();
+  if (now - lastClueAt < 1400) return;
+  // show clue near the middle of the trail occasionally
+  if (Math.random() > 0.04) return; // only sometimes during drag
+  lastClueAt = now;
+  const animal = ANIMALS[state.order[state.idx]];
+  showClue(animal.clue[state.lang], clientX, clientY);
+}
+
+/* ─────────── HUD ─────────── */
+function updateHud() {
+  const hud = document.getElementById('hud');
+  hud.style.display = '';
+  hud.dataset.hidden = '';
+  document.getElementById('stageLabel').textContent = I18N[state.lang].stageOf(state.idx + 1, ANIMALS.length);
+  const prog = document.getElementById('progress');
+  prog.innerHTML = '';
+  for (let i = 0; i < ANIMALS.length; i++) {
+    const p = document.createElement('div');
+    p.className = 'pip' + (i < state.idx ? ' done' : (i === state.idx ? ' cur' : ''));
+    prog.appendChild(p);
+  }
+}
+
+/* ─────────── Stage flow ─────────── */
+function startGame() {
+  // shuffle stable: keep order easy → hard. Sparrow/Rabbit first, Bear toward end.
+  state.order = ANIMALS.map((_, i) => i);
+  // shuffle a bit while keeping the easiest first
+  for (let i = state.order.length - 1; i > 1; i--) {
+    const j = 1 + Math.floor(Math.random() * (i));
+    [state.order[i], state.order[j]] = [state.order[j], state.order[i]];
+  }
+  state.idx = 0;
+  document.getElementById('titleScene').classList.add('hidden');
+  document.getElementById('playScene').classList.remove('hidden');
+  loadStage();
+}
+
+function loadStage() {
+  state.scrollX = 0;
+  state.reachedEnd = false;
+  btnGuess.classList.remove('ready');
+  hint.classList.remove('hide');
+  const animal = ANIMALS[state.order[state.idx]];
+  const t = buildTerrain(animal);
+  terrain.innerHTML = t.svg;
+  terrain.style.width = t.width + 'px';
+  currentTerrainWidth = t.width;
+  currentEndX = t.endX;
+  setScroll(0);
+  updateHud();
+}
+
+document.getElementById('btnStart').addEventListener('click', startGame);
+
+/* ─────────── Choose modal ─────────── */
+btnGuess.addEventListener('click', () => {
+  if (!btnGuess.classList.contains('ready')) return;
+  showChooseModal();
+});
+
+function showChooseModal() {
+  const modal = document.getElementById('chooseModal');
+  const choicesEl = document.getElementById('choices');
+  const correctIdx = state.order[state.idx];
+  // pick 3 distractors of same difficulty cluster
+  const otherIdxs = ANIMALS.map((_, i) => i).filter(i => i !== correctIdx);
+  shuffle(otherIdxs);
+  const fourIdxs = [correctIdx, otherIdxs[0], otherIdxs[1], otherIdxs[2]];
+  shuffle(fourIdxs);
+  choicesEl.innerHTML = '';
+  fourIdxs.forEach(i => {
+    const a = ANIMALS[i];
+    const div = document.createElement('div');
+    div.className = 'choice';
+    div.innerHTML = `<div class="silhouette">${a.emoji}</div><div class="label">${a.name[state.lang]}</div>`;
+    div.addEventListener('click', () => onChoose(i, div));
+    choicesEl.appendChild(div);
+  });
+  modal.classList.remove('hidden');
+}
+function onChoose(pickedIdx, el) {
+  const correctIdx = state.order[state.idx];
+  if (pickedIdx === correctIdx) {
+    el.classList.add('right');
+    setTimeout(() => {
+      document.getElementById('chooseModal').classList.add('hidden');
+      showRevealModal();
+    }, 600);
+  } else {
+    el.classList.add('wrong');
+    setTimeout(() => el.classList.remove('wrong'), 400);
+  }
+}
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+}
+
+/* ─────────── Reveal modal ─────────── */
+function showRevealModal() {
+  const animal = ANIMALS[state.order[state.idx]];
+  document.getElementById('revealName').textContent = `${animal.emoji} ${animal.name[state.lang]}`;
+  document.getElementById('revealAnimal').innerHTML = animal.walking;
+  // mini trail of prints (5)
+  const mini = animal.pattern(20, 4);
+  document.getElementById('revealPrints').innerHTML = `<svg viewBox="0 0 600 30"><g transform="translate(0 22)">${mini}</g></svg>`;
+  document.getElementById('revealFact').innerHTML = animal.fact[state.lang];
+  document.getElementById('revealModal').classList.remove('hidden');
+  // mark in album
+  if (!state.album.includes(animal.id)) {
+    state.album.push(animal.id);
+    localStorage.setItem('ashiato.album', JSON.stringify(state.album));
+  }
+}
+document.getElementById('btnNext').addEventListener('click', () => {
+  document.getElementById('revealModal').classList.add('hidden');
+  state.idx++;
+  if (state.idx >= ANIMALS.length) {
+    showEnd();
+  } else {
+    loadStage();
+  }
+});
+
+/* ─────────── End scene ─────────── */
+function showEnd() {
+  document.getElementById('playScene').classList.add('hidden');
+  document.getElementById('hud').style.display = 'none';
+  const end = document.getElementById('endScene');
+  end.classList.remove('hidden');
+  const grid = document.getElementById('albumGrid');
+  grid.innerHTML = '';
+  ANIMALS.forEach(a => {
+    const cell = document.createElement('div');
+    cell.className = 'album-cell' + (state.album.includes(a.id) ? '' : ' locked');
+    cell.innerHTML = `<div class="emoji-big">${a.emoji}</div><div class="name">${a.name[state.lang]}</div>`;
+    grid.appendChild(cell);
+  });
+}
+document.getElementById('btnRestart').addEventListener('click', () => {
+  document.getElementById('endScene').classList.add('hidden');
+  document.getElementById('titleScene').classList.remove('hidden');
+});
+
+applyI18n();
+
+/* ─────────── Demo mode for GIF capture ─────────── */
+(function(){
+  const params = new URLSearchParams(location.search);
+  const demo = params.get('demo');
+  if (!demo) return;
+  // disable snow animation flicker
+  document.getElementById('snow').style.display = 'none';
+  // fixed deterministic order so trees match across captures
+  Math.random = (function(){ let s = 42; return function(){ s = (s*9301 + 49297) % 233280; return s/233280; }; })();
+  if (demo === 'title') {
+    return; // already on title
+  }
+  if (demo === 'end') {
+    state.album = ANIMALS.map(a => a.id);
+    state.idx = ANIMALS.length;
+    state.order = ANIMALS.map((_,i) => i);
+    document.getElementById('titleScene').classList.add('hidden');
+    showEnd();
+    return;
+  }
+  if (demo === 'stage') {
+    const i = parseInt(params.get('i') || '0', 10);
+    const s = parseFloat(params.get('s') || '0');
+    state.order = ANIMALS.map((_,k)=>k);
+    // place desired animal at idx 0
+    [state.order[0], state.order[i]] = [state.order[i], state.order[0]];
+    state.idx = 0;
+    document.getElementById('titleScene').classList.add('hidden');
+    document.getElementById('playScene').classList.remove('hidden');
+    loadStage();
+    setScroll(s * (currentEndX + 80));
+    if (s > 0.85) btnGuess.classList.add('ready');
+  }
+  if (demo === 'choose') {
+    const i = parseInt(params.get('i') || '0', 10);
+    state.order = ANIMALS.map((_,k)=>k);
+    [state.order[0], state.order[i]] = [state.order[i], state.order[0]];
+    state.idx = 0;
+    document.getElementById('titleScene').classList.add('hidden');
+    document.getElementById('playScene').classList.remove('hidden');
+    loadStage();
+    setScroll(currentEndX);
+    showChooseModal();
+  }
+})();
+</script>
+</body>
+</html>
